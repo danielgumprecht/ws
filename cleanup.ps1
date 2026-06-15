@@ -43,6 +43,7 @@ Remove-Item -Path "$env:localappdata\Microsoft\Edge\User Data\Default\Cache\*" -
 Write-Host "Cleaning up temporary files..." -ForegroundColor Cyan
 
 Remove-Item -Path "C:\temp" -Recurse -Force -Verbose -ErrorAction SilentlyContinue
+Remove-Item -Path "C:\tmp" -Recurse -Force -Verbose -ErrorAction SilentlyContinue
 Remove-Item -Path "C:\Log Files" -Recurse -Force -Verbose -ErrorAction SilentlyContinue
 Remove-Item -Path "C:\system.sav" -Recurse -Force -Verbose -ErrorAction SilentlyContinue
 Remove-Item -Path "C:\OneDriveTemp" -Recurse -Force -Verbose -ErrorAction SilentlyContinue
