@@ -26,6 +26,23 @@ $FirewallGroupFallback = @{
     'File and Printer Sharing'  = 'Datei- und Druckerfreigabe'
 }
 
+# Preinstalled apps that are removed for all users and for new user profiles.
+# Edit this list to keep an app. Work apps (Teams for work = MSTeams, Outlook, Quick Assist, Snipping Tool, ...) are not listed.
+$RemoveApps = @(
+    'Microsoft.BingNews'                  # News
+    'Microsoft.BingWeather'               # Weather
+    'Microsoft.BingSearch'                # Bing search app
+    'Microsoft.GetHelp'                   # Get Help
+    'Microsoft.Getstarted'                # Tips
+    'Microsoft.MicrosoftSolitaireCollection'
+    'Microsoft.WindowsFeedbackHub'        # Feedback Hub
+    'Microsoft.549981C3F5F10'             # Cortana
+    'Microsoft.Copilot'                   # Copilot app
+    'Microsoft.MicrosoftOfficeHub'        # "Microsoft 365 (Office)" ad / launcher app, not Office itself
+    'MicrosoftTeams'                      # Teams (free / personal), not Teams for work
+    'Clipchamp.Clipchamp'                 # Clipchamp video editor
+)
+
 # --- Helper functions ---
 $script:Steps = New-Object System.Collections.Generic.List[object]
 
@@ -54,6 +71,17 @@ function Set-RegDword {
         New-Item -Path $Path -Force | Out-Null
     }
     New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force | Out-Null
+}
+
+# Removes an app for all users and its provisioned package (otherwise new user profiles get it again)
+function Remove-App {
+    param([Parameter(Mandatory)][string]$Name)
+
+    Get-AppxPackage -Name $Name -AllUsers -ErrorAction SilentlyContinue |
+        Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+    Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue |
+        Where-Object DisplayName -eq $Name |
+        Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
 }
 
 # Runs a native program and throws if its exit code is not 0
@@ -116,8 +144,73 @@ try {
         Set-RegDword $DataCollection 'AllowTelemetry' 0
         Set-RegDword $DataCollection 'DisableOneSettingsDownloads' 1
         Set-RegDword $DataCollection 'DoNotShowFeedbackNotifications' 1
+        Set-RegDword $DataCollection 'LimitDiagnosticLogCollection' 1
+        Set-RegDword $DataCollection 'LimitDumpCollection' 1
 
-        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsConsumerFeatures' 1
+        # Advertising ID
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo' 'DisabledByGroupPolicy' 1
+
+        # Customer Experience Improvement Program and application telemetry / inventory
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\SQMClient\Windows' 'CEIPEnable' 0
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat' 'AITEnable' 0
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat' 'DisableInventory' 1
+
+        # Crash reports are no longer sent to Microsoft (events are still written to the event log)
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting' 'Disabled' 1
+
+        # Activity history (timeline) and clipboard sync across devices
+        $System = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'
+        Set-RegDword $System 'EnableActivityFeed' 0
+        Set-RegDword $System 'PublishUserActivities' 0
+        Set-RegDword $System 'UploadUserActivities' 0
+        Set-RegDword $System 'AllowCrossDeviceClipboard' 0
+
+        # Typing and handwriting data
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization' 0
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\TabletPC' 'PreventHandwritingDataSharing' 1
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports' 'PreventHandwritingErrorReports' 1
+
+        # No privacy settings screen at the first sign-in of new users
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' 'DisablePrivacyExperience' 1
+    }
+
+    Invoke-Step "Disabling tips, suggestions and automatically installed apps." {
+        $CloudContent = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent'
+        Set-RegDword $CloudContent 'DisableWindowsConsumerFeatures' 1
+        Set-RegDword $CloudContent 'DisableSoftLanding' 1
+        Set-RegDword $CloudContent 'DisableCloudOptimizedContent' 1
+        Set-RegDword $CloudContent 'DisableConsumerAccountStateContent' 1
+
+        # Teams chat icon on the taskbar (3 = hidden)
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Chat' 'ChatIcon' 3
+
+        # Game Bar / Game DVR popups
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\GameDVR' 'AllowGameDVR' 0
+    }
+
+    Invoke-Step "Disabling Copilot and Recall." {
+        Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1
+        $WindowsAI = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+        Set-RegDword $WindowsAI 'DisableAIDataAnalysis' 1      # no Recall snapshots
+        Set-RegDword $WindowsAI 'AllowRecallEnablement' 0      # Recall can't be turned on
+    }
+
+    Invoke-Step "Adjusting Microsoft Edge settings." {
+        # Note: Edge shows "Your browser is managed by your organization" once policies are set
+        $Edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+        Set-RegDword $Edge 'HideFirstRunExperience' 1
+        Set-RegDword $Edge 'DiagnosticData' 0
+        Set-RegDword $Edge 'PersonalizationReportingEnabled' 0
+        Set-RegDword $Edge 'ShowRecommendationsEnabled' 0
+        Set-RegDword $Edge 'SpotlightExperiencesAndRecommendationsEnabled' 0
+        Set-RegDword $Edge 'EdgeShoppingAssistantEnabled' 0
+        Set-RegDword $Edge 'ShowMicrosoftRewards' 0
+        Set-RegDword $Edge 'NewTabPageContentEnabled' 0       # no MSN news feed on the new tab page
+        Set-RegDword $Edge 'NewTabPageHideDefaultTopSites' 1  # no sponsored tiles on the new tab page
+    }
+
+    Invoke-Step "Removing preinstalled apps: $($RemoveApps.Count) apps." {
+        foreach ($App in $RemoveApps) { Remove-App $App }
     }
 
     Invoke-Step "Adjusting search settings." {
@@ -145,14 +238,8 @@ try {
 
         Get-Process -Name '*Widget*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
-        foreach ($Package in 'Microsoft.WidgetsPlatformRuntime', 'MicrosoftWindows.Client.WebExperience') {
-            Get-AppxPackage -Name $Package -AllUsers -ErrorAction SilentlyContinue |
-                Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
-            # Also remove the provisioned package, otherwise new user profiles get Widgets again
-            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue |
-                Where-Object DisplayName -eq $Package |
-                Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
-        }
+        Remove-App 'Microsoft.WidgetsPlatformRuntime'
+        Remove-App 'MicrosoftWindows.Client.WebExperience'
     }
 
     Invoke-Step "Disabling hibernation and fast startup." {
