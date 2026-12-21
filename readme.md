@@ -17,7 +17,7 @@ Das Repository besteht aus mehreren unterschiedlichen Skripten
 - rdpnla.ps1 - Deaktiviert bei Remotedesktop die Anmeldung vor dem Verbindungsaufbau (NLA). Nur verwenden, wenn sich Clients sonst nicht verbinden können. Als Administrator auszuführen.
 - sec.ps1 - Security: Deaktiviert alte TLS Versionen und SMB1
 - srv.ps1 - Deinstalliert Defender, intalliert NetFX3, deaktiviert Server Manager Autostart und justiert die Internet Explorer Sicherheitseinstellungen. Dieser Skript ist für Windows Server gemacht.
-- usr.ps1 - Userbezogener Skript, der die Windows Oberfläche weniger aufdringlich macht. Dieser Skript ist ohne Admin auszuführen.
+- usr.ps1 - Userbezogener Skript, der die Windows Oberfläche weniger aufdringlich macht (Werbung, Tipps, Vorschläge, Datenschutz). Dieser Skript ist ohne Admin als der jeweilige Benutzer auszuführen.
 - wdt.ps1 - Windows Deployment Tool: Für neue Clients, macht alles was basic.ps1 tut, aber installiert auch noch einige Programme und stellt die powercfg auf High Performance Plan um.
 
 # Wie ausführen?
