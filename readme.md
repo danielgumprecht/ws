@@ -15,6 +15,7 @@ Das Repository besteht aus mehreren unterschiedlichen Skripten
 - lang.ps1 - Setzt die Windows Sprache auf de-AT. Dieser Skript ist mit und ohne Admin auszuführen.
 - nfr.ps1 - Network Firewall Rules: aktiviert Netzwerkerkennung, Remotedesktop und die Datei- und Druckerfreigabe.
 - pnp.ps1 - Entfernt nicht mehr vorhandene Geräte (Geistergeräte), die OneNote-Drucker und ältere, nicht verwendete Treiberversionen aus dem Treiberspeicher. Als Administrator auszuführen.
+- rdpnla.ps1 - Deaktiviert bei Remotedesktop die Anmeldung vor dem Verbindungsaufbau (NLA). Nur verwenden, wenn sich Clients sonst nicht verbinden können. Als Administrator auszuführen.
 - sec.ps1 - Security: Deaktiviert alte TLS Versionen und SMB1
 - srv.ps1 - Deinstalliert Defender, intalliert NetFX3, deaktiviert Server Manager Autostart und justiert die Internet Explorer Sicherheitseinstellungen. Dieser Skript ist für Windows Server gemacht.
 - usr.ps1 - Userbezogener Skript, der die Windows Oberfläche weniger aufdringlich macht. Dieser Skript ist ohne Admin auszuführen.
