@@ -25,5 +25,5 @@ Um das Tool auszuführen, folgen Sie diesen Schritten:
 
 1. Drücken Sie Windows + X
 2. Wählen Sie Windows PowerShell (Administrator) / Terminal (Administrator)
-3. Geben Sie zum Beispiel `irm gump.at/basic | iex` ein
+3. Geben Sie `irm ws.gump.at/<skriptname> | iex` ein (ohne `.ps1`), zum Beispiel `irm ws.gump.at/basic | iex`
 4. Drücken Sie Enter

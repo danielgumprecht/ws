@@ -1,5 +1,6 @@
 #  ws.gump.at/accountnuker - Remove all Microsoft 365 / Office / work & school sign-ins of the current user
 #
+#  Run: irm ws.gump.at/accountnuker | iex
 #  Run in the context of the AFFECTED USER (normal PowerShell, no "Run as different user").
 #  Running elevated is fine as long as it is the same user that is logged on.
 #

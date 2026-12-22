@@ -12,4 +12,4 @@
 
 - press `Windows + R` on Keyboard > on the Bottom left Windows Run Prompt opens
 - type `powershell` then press `Shift + Control + Enter` > opens Powershell with elevated Permissions
-- In Powershell type `irm gump.at/rmm | iex` > executes the .ps1 script from `https://raw.githubusercontent.com/danielgumprecht/ws/refs/heads/main/rmm.ps1`
+- In Powershell type `irm ws.gump.at/rmm | iex` > executes the .ps1 script from `https://raw.githubusercontent.com/danielgumprecht/ws/refs/heads/main/rmm.ps1`

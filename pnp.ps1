@@ -1,5 +1,5 @@
 #  ws.gump.at/pnp - Remove ghost devices and old, unused drivers
-#  Run as Administrator: irm gump.at/pnp | iex
+#  Run as Administrator: irm ws.gump.at/pnp | iex
 #
 #  1. Removes PnP devices that are no longer present (ghost devices, e.g. old USB devices,
 #     old network adapters, devices of a previous mainboard). Windows reinstalls them

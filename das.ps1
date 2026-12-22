@@ -1,5 +1,5 @@
 #  ws.gump.at/das - Disable all autostart applications (user and system)
-#  Run as Administrator for user AND system entries: irm gump.at/das | iex
+#  Run as Administrator for user AND system entries: irm ws.gump.at/das | iex
 #  Without admin rights only the entries of the current user are disabled.
 #
 #  Entries are DISABLED, not deleted, exactly like Task Manager > Startup apps does it,

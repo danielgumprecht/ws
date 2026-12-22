@@ -1,5 +1,5 @@
 #  ws.gump.at/fix - Check and repair the file system and Windows system files
-#  Run as Administrator: irm gump.at/fix | iex
+#  Run as Administrator: irm ws.gump.at/fix | iex
 #
 #  1. chkdsk /scan   - online check of the system drive (no reboot)
 #  2. DISM           - repairs the component store, which SFC uses as its source.
