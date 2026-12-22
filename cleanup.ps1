@@ -41,7 +41,8 @@ function Get-FolderSize {
 
 function Add-CleanupResult {
     param([string]$Label, [int64]$Before, [int64]$After)
-    $freed = [math]::Max(0, $Before - $After)
+    # [int64]0: with a plain 0 Windows PowerShell 5.1 calculates in Int32 and fails above 2 GB
+    $freed = [math]::Max([int64]0, $Before - $After)
     $script:CleanupResults.Add([pscustomobject]@{ Path = $Label; FreedMB = [math]::Round($freed / 1MB, 1) })
     if ($freed -gt 0) {
         Write-Host ("  {0,10:N1} MB  {1}" -f ($freed / 1MB), $Label)
