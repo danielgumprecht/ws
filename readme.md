@@ -9,6 +9,7 @@ Ziel ist es, das setzen diverser Einstellungen zu vereinfachen und zu optimieren
 Das Repository besteht aus mehreren unterschiedlichen Skripten
 
 - accountnuker.ps1 - Meldet alle Microsoft 365 / Office / Geschäfts-, Schul- und persönlichen Microsoft-Konten des aktuellen Benutzers ab (WAM, Office-Caches, Anmeldeinformationsverwaltung). Dieser Skript ist als betroffener Benutzer auszuführen (nicht als anderer Admin), das Windows-Anmeldekonto bleibt unverändert.
+- adprofile.ps1 - Entfernt bei allen Benutzern im Active Directory den Profilpfad (servergespeicherte Profile). Zeigt vorher die betroffenen Benutzer, legt eine Sicherung an und fragt nach. Als Administrator auf einem Domänencontroller auszuführen.
 - basic.ps1 - Dieser Skript ist als Administrator auszuführen, da dieser Maschinenbezogene änderungen vornimmt, um Windows zuverlässiger, leicher zu Verwalten und weniger aufdringlich macht.
 - das.ps1 - Deaktiviert alle Programme im Autostart (wie im Task-Manager, wieder aktivierbar). Als Administrator für Benutzer- und System-Autostart, ohne Admin nur für den aktuellen Benutzer.
 - lang.ps1 - Setzt die Windows Sprache auf de-AT. Dieser Skript ist mit und ohne Admin auszuführen.
