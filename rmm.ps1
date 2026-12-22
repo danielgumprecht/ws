@@ -1,12 +1,13 @@
 #  ws.gump.at/rmm - Remove N-able (N-central / N-sight RMM, Take Control, PME, Ecosystem Agent, Web Protection)
 #  Run as Administrator: irm gump.at/rmm | iex
 #
-#  Only runs if ConnectWise Automate (service LTService) is installed, so a PC never ends up
+#  Only runs if ConnectWise Automate (service LTService) is installed and running, so a PC never ends up
 #  without a remote management agent. Steps:
 #    1. Try the silent uninstallers (MSI / Inno Setup) with a timeout
 #    2. Disable and stop the services, kill the processes
 #    3. Delete the services, scheduled tasks, Programs and Features entries and registry keys
 #    4. Delete the program folders
+#    5. Check again what is really gone, only then report success
 #  Locked files are removed after a reboot: run the script again then.
 
 # --- Admin check (#Requires -RunAsAdministrator does not work with irm | iex) ---
@@ -17,7 +18,7 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
 }
 
 # --- Settings ---
-$RequireCwa              = $true   # only remove N-able if ConnectWise Automate is installed
+$RequireCwa              = $true   # only remove N-able if ConnectWise Automate is running
 $UninstallTimeoutSeconds = 120     # per uninstaller; they often hang, the cleanup follows anyway
 $LogDir                  = Join-Path $env:ProgramData "ws\logs"
 
@@ -109,27 +110,55 @@ function Get-NableUninstallEntries {
     }
 }
 
+# Services from the list plus every service whose program lies in an N-able folder
+function Get-NableServices {
+    Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object {
+        $Services -contains $_.Name -or $Services -contains $_.DisplayName -or
+        (Test-NableFolder (($_.PathName -split '\.exe', 2)[0] + '.exe'))
+    }
+}
+
+# Processes from the list plus every process started from an N-able folder
+function Get-NableProcesses {
+    Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { $Processes -contains $_.Name -or (Test-NableFolder $_.Path) }
+}
+
 # Runs an uninstaller and kills it after the timeout. Returns a result text.
 function Invoke-Uninstaller {
     param([string]$FilePath, [string]$Arguments)
 
-    $Process = Start-Process -FilePath $FilePath -ArgumentList $Arguments -PassThru -WindowStyle Hidden -ErrorAction Stop
+    $Start = @{ FilePath = $FilePath; PassThru = $true; WindowStyle = 'Hidden'; ErrorAction = 'Stop' }
+    if ($Arguments) { $Start.ArgumentList = $Arguments }   # an empty ArgumentList is an error
+    $Process = Start-Process @Start
+    $null = $Process.Handle   # keeps the handle, otherwise ExitCode stays empty in Windows PowerShell 5.1
     if (-not $Process.WaitForExit($UninstallTimeoutSeconds * 1000)) {
-        $Process | Stop-Process -Force -ErrorAction SilentlyContinue
+        # /T: also the child processes, Inno Setup works in a second process
+        & taskkill.exe /PID $Process.Id /T /F 2>&1 | Out-Null
         return "Timeout after $UninstallTimeoutSeconds s"
     }
     switch ($Process.ExitCode) {
         0       { 'Uninstalled' }
         1605    { 'Already uninstalled' }
+        1618    { 'Another installation is running' }
+        1641    { 'Uninstalled (reboot required)' }
         3010    { 'Uninstalled (reboot required)' }
         default { "Uninstaller exit code $($Process.ExitCode)" }
     }
 }
 
 # --- Start ---
-if ($RequireCwa -and -not (Get-Service -Name 'LTService' -ErrorAction SilentlyContinue)) {
-    Write-Host "ConnectWise Automate (LTService) not found. Stopping script, N-able stays installed." -ForegroundColor Red
-    return
+if ($RequireCwa) {
+    $Cwa = Get-Service -Name 'LTService' -ErrorAction SilentlyContinue
+    if ($Cwa -and $Cwa.Status -ne 'Running') {
+        Write-Host "ConnectWise Automate is installed but not running, trying to start it..." -ForegroundColor Yellow
+        Start-Service -Name 'LTService' -ErrorAction SilentlyContinue
+        $Cwa.Refresh()
+    }
+    if (-not $Cwa -or $Cwa.Status -ne 'Running') {
+        Write-Host "ConnectWise Automate (LTService) is not installed or not running. Stopping script, N-able stays installed." -ForegroundColor Red
+        return
+    }
 }
 
 New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
@@ -137,7 +166,7 @@ $LogFile = Join-Path $LogDir ("rmm_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
 Start-Transcript -Path $LogFile -Force | Out-Null
 
 try {
-    Write-Host "CWA service exists. Removing N-able..." -ForegroundColor Cyan
+    Write-Host "CWA service is running. Removing N-able..." -ForegroundColor Cyan
     Write-Host "Log file: $LogFile"
 
     # --- 1. Silent uninstallers ---
@@ -168,28 +197,30 @@ try {
         Add-Result 'Uninstall' $Entry.DisplayName $Result
     }
 
-    # Services: fixed list plus every service whose program lies in an N-able folder
-    $AllServices = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)
-    $NableServices = @($AllServices | Where-Object {
-        $Services -contains $_.Name -or $Services -contains $_.DisplayName -or (Test-NableFolder (($_.PathName -split '\.exe', 2)[0] + '.exe'))
-    })
-
     # --- 2. Disable and stop services, kill processes ---
     Write-Host "Disabling and stopping N-able services and processes..." -ForegroundColor Cyan
+    $NableServices = @(Get-NableServices)
     foreach ($Service in $NableServices) {
         # Disable first, otherwise the recovery options start them again
         Set-Service -Name $Service.Name -StartupType Disabled -ErrorAction SilentlyContinue
         Stop-Service -Name $Service.Name -Force -NoWait -ErrorAction SilentlyContinue
     }
-    Start-Sleep -Seconds 5
+    # Up to 15 seconds for a clean stop, continue as soon as all are stopped
+    for ($i = 0; $i -lt 15 -and $NableServices; $i++) {
+        if (-not (Get-Service -Name $NableServices.Name -ErrorAction SilentlyContinue | Where-Object Status -ne 'Stopped')) { break }
+        Start-Sleep -Seconds 1
+    }
 
-    Get-Process -ErrorAction SilentlyContinue |
-        Where-Object { $Processes -contains $_.Name -or (Test-NableFolder $_.Path) } |
-        ForEach-Object {
-            $Proc = $_   # in catch, $_ is the error
-            try   { Stop-Process -Id $Proc.Id -Force -ErrorAction Stop; Add-Result 'Process' $Proc.Name 'Killed' }
-            catch { Add-Result 'Process' $Proc.Name "Failed: $($_.Exception.Message)" }
+    # Several rounds: the agents start each other again
+    for ($Round = 1; $Round -le 3; $Round++) {
+        $Running = @(Get-NableProcesses)
+        if (-not $Running) { break }
+        foreach ($Proc in $Running) {
+            Stop-Process -Id $Proc.Id -Force -ErrorAction SilentlyContinue
+            Add-Result 'Process' $Proc.Name 'Kill sent'
         }
+        Start-Sleep -Seconds 2
+    }
 
     # --- 3. Services, scheduled tasks, Programs and Features, registry ---
     Write-Host "Deleting services..." -ForegroundColor Cyan
@@ -223,13 +254,13 @@ try {
 
     # --- 4. Folders ---
     Write-Host "Removing N-able install locations..." -ForegroundColor Cyan
-    $RebootRequired = $false
     foreach ($Folder in $Folders | Where-Object { Test-Path -LiteralPath $_ }) {
-        Remove-Item -LiteralPath $Folder -Recurse -Force -ErrorAction SilentlyContinue
-        if (Test-Path -LiteralPath $Folder) {
-            Add-Result 'Folder' $Folder 'Still exists (locked)'
-            $RebootRequired = $true
+        # Second try after a short wait: file handles of killed processes are released with a delay
+        for ($Try = 1; $Try -le 2 -and (Test-Path -LiteralPath $Folder); $Try++) {
+            if ($Try -gt 1) { Start-Sleep -Seconds 3 }
+            Remove-Item -LiteralPath $Folder -Recurse -Force -ErrorAction SilentlyContinue
         }
+        if (Test-Path -LiteralPath $Folder) { Add-Result 'Folder' $Folder 'Still exists (locked)' }
         else { Add-Result 'Folder' $Folder 'Removed' }
     }
 
@@ -244,11 +275,24 @@ try {
         }
     }
 
-    if ($RebootRequired -or ($script:Results | Where-Object Result -like '*reboot*')) {
-        Write-Warning "Some files are still locked. Reboot and run the script again to finish the removal."
+    # --- 5. Check what is really left, independent of the results above ---
+    $Leftovers = @(
+        Get-NableServices         | ForEach-Object { "Service: $($_.Name)" }
+        Get-NableProcesses        | ForEach-Object { "Process: $($_.Name)" }
+        Get-NableUninstallEntries | ForEach-Object { "Programs entry: $($_.DisplayName)" }
+        $RegistryKeys | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { "Registry: $_" }
+        $Folders      | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { "Folder: $_" }
+        $script:Results | Where-Object { $_.Type -eq 'Task' -and $_.Result -like 'Failed*' } | ForEach-Object { "Task: $($_.Name)" }
+    )
+
+    if ($Leftovers) {
+        Write-Warning "N-able is NOT completely removed. Still there:"
+        $Leftovers | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+        Write-Warning "Reboot and run the script again to finish the removal."
     }
     else {
-        Write-Host "N-able removal completed." -ForegroundColor Green
+        Write-Host "N-able removal completed, nothing left." -ForegroundColor Green
+        if ($script:Results | Where-Object Result -like '*reboot*') { Write-Warning "Please reboot to complete the uninstallation." }
     }
 }
 finally {

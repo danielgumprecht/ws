@@ -14,7 +14,7 @@ Das Repository besteht aus mehreren unterschiedlichen Skripten
 - lang.ps1 - Setzt die Windows Sprache auf de-AT. Dieser Skript ist mit und ohne Admin auszuführen.
 - pnp.ps1 - Entfernt nicht mehr vorhandene Geräte (Geistergeräte), die OneNote-Drucker und ältere, nicht verwendete Treiberversionen aus dem Treiberspeicher. Als Administrator auszuführen.
 - rdpnla.ps1 - Deaktiviert bei Remotedesktop die Anmeldung vor dem Verbindungsaufbau (NLA). Nur verwenden, wenn sich Clients sonst nicht verbinden können. Als Administrator auszuführen.
-- sec.ps1 - Security: Deaktiviert alte TLS Versionen und SMB1
+- sec.ps1 - Security: Härtet Windows ab (alte TLS/SSL-Versionen, SMB1, SMB-Gastzugriff, LLMNR, NTLMv1, LSA-Schutz, UAC, AutoRun, SmartScreen, Firewall, Defender). Als Administrator auszuführen, danach neu starten.
 - svc.ps1 - Fragt pro Thema (Drucken, Bluetooth, Remotedesktop, Smartcards, Standort, Xbox, ...), ob es gebraucht wird, und deaktiviert die Dienste der nicht benötigten Themen. Legt vorher eine Sicherung an, die beim nächsten Aufruf wiederhergestellt werden kann. Als Administrator auszuführen.
 - usr.ps1 - Userbezogener Skript, der die Windows Oberfläche weniger aufdringlich macht (Werbung, Tipps, Vorschläge, Datenschutz). Dieser Skript ist ohne Admin als der jeweilige Benutzer auszuführen.
 - wdt.ps1 - Windows Deployment Tool: Für neue Clients, macht alles was basic.ps1 tut, aber installiert auch noch einige Programme und stellt die powercfg auf High Performance Plan um.

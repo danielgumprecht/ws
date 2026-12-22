@@ -25,8 +25,8 @@ $DismLog      = "$env:windir\Logs\DISM\dism.log"
 $script:Results = New-Object System.Collections.Generic.List[object]
 
 function Add-Result {
-    param([string]$Check, [string]$Result)
-    $script:Results.Add([pscustomobject]@{ Check = $Check; Result = $Result })
+    param([string]$Check, [string]$Result, [switch]$Problem)
+    $script:Results.Add([pscustomobject]@{ Check = $Check; Result = $Result; Problem = [bool]$Problem })
 }
 
 # Runs a native program in this console and returns its exit code.
@@ -37,24 +37,45 @@ function Invoke-Tool {
     return $Process.ExitCode
 }
 
-# Counts the SFC entries in CBS.log written since $Since ("[SR] ..." lines)
+# Reads the SFC entries ("[SR] ...") written to CBS.log since $Since.
+# Entries = 0 means that SFC did not check anything (or the log can't be read).
 function Get-SfcSummary {
     param([datetime]$Since)
 
-    $Summary = [pscustomobject]@{ Repaired = 0; CannotRepair = 0 }
-    if (-not (Test-Path -LiteralPath $CbsLog)) { return $Summary }
+    $Entries  = 0
+    $Repaired = @{}
+    $Failed   = @{}   # hashtables: SFC logs the same file several times
+    # CBS.log can be moved to CbsPersist_*.log while SFC is running
+    $Files = @(Get-ChildItem -Path (Join-Path (Split-Path $CbsLog) '*.log') -ErrorAction SilentlyContinue |
+               # CBS.log always: Windows updates the time stamp of an open file with a delay
+               Where-Object { $_.Name -eq (Split-Path $CbsLog -Leaf) -or ($_.Name -like 'CbsPersist_*' -and $_.LastWriteTime -ge $Since) })
 
-    Get-Content -LiteralPath $CbsLog -ErrorAction SilentlyContinue |
-        Where-Object { $_ -like '*`[SR`]*' } |
-        ForEach-Object {
-            # Lines start with "yyyy-MM-dd HH:mm:ss,"
-            $Time = [datetime]::MinValue
-            if ([datetime]::TryParseExact($_.Substring(0, [math]::Min(19, $_.Length)), 'yyyy-MM-dd HH:mm:ss', $null, 'None', [ref]$Time) -and $Time -ge $Since) {
-                if ($_ -like '*Cannot repair member file*') { $Summary.CannotRepair++ }
-                elseif ($_ -like '*Repairing corrupted file*' -or $_ -like '*Repaired file*') { $Summary.Repaired++ }
+    foreach ($File in $Files) {
+        try {
+            # Windows still has the log open: allow shared access
+            $Stream = [System.IO.File]::Open($File.FullName, 'Open', 'Read', 'ReadWrite, Delete')
+            try {
+                $Reader = New-Object System.IO.StreamReader($Stream)
+                while ($null -ne ($Line = $Reader.ReadLine())) {
+                    $Pos = $Line.IndexOf('[SR]')
+                    if ($Pos -lt 19) { continue }
+
+                    # Lines start with "yyyy-MM-dd HH:mm:ss,"
+                    $Time = [datetime]::MinValue
+                    if (-not [datetime]::TryParseExact($Line.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', [cultureinfo]::InvariantCulture, 'None', [ref]$Time)) { continue }
+                    if ($Time -lt $Since) { continue }
+
+                    $Entries++
+                    $Text = $Line.Substring($Pos)
+                    if ($Text -like '*Cannot repair member file*') { $Failed[$Text] = $true }
+                    elseif ($Text -like '*Repairing corrupted file*' -or $Text -like '*Repaired file*') { $Repaired[$Text] = $true }
+                }
             }
+            finally { $Stream.Dispose() }
         }
-    return $Summary
+        catch { Write-Warning "Could not read $($File.FullName): $($_.Exception.Message)" }
+    }
+    return [pscustomobject]@{ Entries = $Entries; Repaired = $Repaired.Count; CannotRepair = $Failed.Count }
 }
 
 # Finds install.wim / install.esd of a mounted Windows ISO with the same edition as this PC
@@ -94,17 +115,17 @@ try {
     switch ($Code) {
         0       { Add-Result 'chkdsk' 'No errors found' }
         1       { Add-Result 'chkdsk' 'Errors found and fixed' }
-        2       { Add-Result 'chkdsk' 'Cleanup done' }
-        3       { Add-Result 'chkdsk' "Errors found that need a repair offline: run 'chkdsk $env:SystemDrive /spotfix' and reboot" }
-        default { Add-Result 'chkdsk' "Exit code $Code" }
+        2       { Add-Result 'chkdsk' 'No errors found, minor cleanup possible' }
+        3       { Add-Result 'chkdsk' "Drive could not be checked or errors were not fixed. See the chkdsk output above; to repair run 'chkdsk $env:SystemDrive /spotfix' and reboot" -Problem }
+        default { Add-Result 'chkdsk' "Unknown exit code $Code, see the chkdsk output above" -Problem }
     }
 
     # --- 2. DISM ---
     Write-Host "Repairing the component store (DISM /RestoreHealth)..." -ForegroundColor Cyan
     $Code = Invoke-Tool dism.exe '/Online', '/Cleanup-Image', '/RestoreHealth'
 
-    # 0x800F081F / 0x800F0906 / 0x800F0907: source files could not be found / downloaded
-    $SourceErrors = @(0x800F081F, 0x800F0906, 0x800F0907)
+    # 0x800F081F / 0x800F0906 / 0x800F0907 / 0x800F0915: source files could not be found / downloaded
+    $SourceErrors = @(0x800F081F, 0x800F0906, 0x800F0907, 0x800F0915)
     if ($SourceErrors -contains $Code) {
         Write-Warning "DISM could not get the repair files from Windows Update. Looking for a mounted Windows ISO..."
         $Source = Find-RepairSource
@@ -119,36 +140,56 @@ try {
     switch ($Code) {
         0       { Add-Result 'DISM' 'Component store is healthy / repaired' }
         3010    { Add-Result 'DISM' 'Repaired, reboot required'; $RebootRequired = $true }
-        default { Add-Result 'DISM' ("Failed with 0x{0:X8}, see {1}" -f $Code, $DismLog) }
+        default { Add-Result 'DISM' ("Failed with 0x{0:X8}, see {1}" -f $Code, $DismLog) -Problem }
     }
 
     # --- 3. SFC ---
     for ($Run = 1; $Run -le $MaxSfcRuns; $Run++) {
         Write-Host "Checking system files (SFC /scannow, run $Run)..." -ForegroundColor Cyan
+        # The log only has full seconds: the pause keeps the entries of two runs apart
+        Start-Sleep -Seconds 2
         $Start = Get-Date
-        $null = Invoke-Tool sfc.exe '/scannow'
-        $Sfc = Get-SfcSummary -Since $Start.AddSeconds(-1)
+        $Code  = Invoke-Tool sfc.exe '/scannow'
+        $Sfc   = Get-SfcSummary -Since $Start.AddSeconds(-1)
+        $Problem = $true
 
         if ($Sfc.CannotRepair -gt 0) {
             $Result = "$($Sfc.CannotRepair) file(s) could not be repaired, see $CbsLog"
         }
+        elseif ($Sfc.Entries -eq 0) {
+            # Never report "no violations" without proof that SFC really checked something
+            $Result = "No result: SFC did not run or its log can't be read (exit code $Code). See the SFC output above, reboot and try again"
+        }
         elseif ($Sfc.Repaired -gt 0) {
             $Result = "$($Sfc.Repaired) file(s) repaired"
             $RebootRequired = $true
+            $Problem = $false
+        }
+        elseif ($Code -ne 0) {
+            $Result = "SFC ended with exit code $Code, the check may be incomplete. See the SFC output above"
         }
         else {
             $Result = 'No integrity violations found'
+            $Problem = $false
         }
-        Add-Result "SFC (run $Run)" $Result
 
         # Only run again if something was repaired in this run, but not everything
-        if (-not ($Sfc.Repaired -gt 0 -and $Sfc.CannotRepair -gt 0)) { break }
+        $RunAgain = $Sfc.Repaired -gt 0 -and $Sfc.CannotRepair -gt 0 -and $Run -lt $MaxSfcRuns
+        # A problem only counts if it is still there after the last run
+        Add-Result "SFC (run $Run)" $Result -Problem:($Problem -and -not $RunAgain)
+        if (-not $RunAgain) { break }
     }
 
     # --- Summary ---
     Write-Host ""
-    Write-Host "System check complete." -ForegroundColor Green
-    $script:Results | Format-Table -AutoSize -Wrap | Out-Host
+    $script:Results | Format-Table Check, Result -AutoSize -Wrap | Out-Host
+
+    if ($script:Results | Where-Object Problem) {
+        Write-Warning "System check finished, but there are open problems (see the table above)."
+    }
+    else {
+        Write-Host "System check complete, no open problems." -ForegroundColor Green
+    }
 
     if ($RebootRequired) {
         Write-Warning "Please reboot to complete the repairs."

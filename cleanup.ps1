@@ -204,21 +204,9 @@ try {
         }
     }
 
-    # --- Recycle bin (ask first) ---
-    $answer = 'n'
-    try {
-        $answer = Read-Host "Empty the recycle bin of ALL users on ALL drives? (y/n)"
-    }
-    catch {
-        Write-Warning "No interactive input possible, recycle bin is NOT emptied."
-    }
-    if ($answer -match '^(y|yes|j|ja)$') {
-        Write-Host "Emptying recycle bin..." -ForegroundColor Cyan
-        Clear-RecycleBin -Force -ErrorAction SilentlyContinue
-    }
-    else {
-        Write-Host "Recycle bin is kept." -ForegroundColor Yellow
-    }
+    # --- Recycle bin (all drives) ---
+    Write-Host "Emptying recycle bin..." -ForegroundColor Cyan
+    Clear-RecycleBin -Force -ErrorAction SilentlyContinue
 
     # --- Temp folders on the system drive: only old files, folder stays ---
     Write-Host "Cleaning up files older than $TempFolderRetentionDays days in $SystemDrive\temp and $SystemDrive\tmp..." -ForegroundColor Cyan
