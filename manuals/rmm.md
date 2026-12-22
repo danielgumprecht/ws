@@ -1,13 +1,12 @@
 # N-Able Remote Monitoring & Management - Removal Skript
 
 ## Details
-1.	Check the CWA service: The script checks whether the “LTService” (CWA service) exists on the system.
-2.	Confirmation and start: If the service exists, the script prints a message and proceeds with the next steps.
-3.	Terminate N-able processes: It iterates through a list of N-able-related processes (e.g., “PME.Agent”, “FileCacheServiceAgent”, “winagent”) and terminates each one found.
-4.	Disable N-able services: It iterates through another list of N-able-related services and sets their startup type to “Disabled.”
-5.	Delete N-able installation directories: The script removes all relevant installation paths for N-able and related programs. This is done recursively and forcefully to delete all files in those directories.
-6.	Verify remaining paths: After deletion, the script checks whether those paths still exist. If any path remains, the script reports that a reboot and a rerun are required to complete removal.
-7.	Exit if no CWA service: If the CWA service “LTService” is not found, the script prints a message and exits.
+1.	Check the CWA service: the script only runs if ConnectWise Automate ("LTService") is installed, so a PC never ends up without a remote management agent (setting `$RequireCwa`).
+2.	Silent uninstall: every Programs and Features entry of N-able / SolarWinds MSP / LogicNow is uninstalled silently first (MSI with `msiexec /x /qn`, Inno Setup with `/VERYSILENT`), with a timeout of 120 seconds per uninstaller. This replaces rmmuninst-alt.ps1.
+3.	Disable and stop services, kill processes: the services from the list and every service whose program lies in an N-able folder are disabled (so the recovery options don't restart them) and stopped, then the N-able processes are killed.
+4.	Delete services, scheduled tasks and registry entries: the services are deleted with `sc.exe delete` (so they disappear from services.msc), scheduled tasks pointing into N-able folders, leftover Programs and Features entries and the N-able registry keys are removed.
+5.	Delete N-able installation directories.
+6.	Summary: shows what was removed. If files are still locked, reboot and run the script again.
 
 ## Execution
 

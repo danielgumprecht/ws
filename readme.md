@@ -11,7 +11,7 @@ Das Repository besteht aus mehreren unterschiedlichen Skripten
 - accountnuker.ps1 - Meldet alle Microsoft 365 / Office / Geschäfts-, Schul- und persönlichen Microsoft-Konten des aktuellen Benutzers ab (WAM, Office-Caches, Anmeldeinformationsverwaltung). Dieser Skript ist als betroffener Benutzer auszuführen (nicht als anderer Admin), das Windows-Anmeldekonto bleibt unverändert.
 - ads.ps1 - Installiert Active Directory Services, DHCP und DNS Server, und justiert diverse Einstellungen. Dieser Skript ist für Windows Server gemacht.
 - basic.ps1 - Dieser Skript ist als Administrator auszuführen, da dieser Maschinenbezogene änderungen vornimmt, um Windows zuverlässiger, leicher zu Verwalten und weniger aufdringlich macht.
-- das.ps1 - Nimmt alle Programme aus dem Autostart.
+- das.ps1 - Deaktiviert alle Programme im Autostart (wie im Task-Manager, wieder aktivierbar). Als Administrator für Benutzer- und System-Autostart, ohne Admin nur für den aktuellen Benutzer.
 - lang.ps1 - Setzt die Windows Sprache auf de-AT. Dieser Skript ist mit und ohne Admin auszuführen.
 - nfr.ps1 - Network Firewall Rules: aktiviert Netzwerkerkennung, Remotedesktop und die Datei- und Druckerfreigabe.
 - pnp.ps1 - Entfernt nicht mehr vorhandene Geräte (Geistergeräte), die OneNote-Drucker und ältere, nicht verwendete Treiberversionen aus dem Treiberspeicher. Als Administrator auszuführen.
