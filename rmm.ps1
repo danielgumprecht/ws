@@ -1,8 +1,8 @@
 #  ws.gump.at/rmm - Remove N-able (N-central / N-sight RMM, Take Control, PME, Ecosystem Agent, Web Protection)
 #  Run as Administrator: irm gump.at/rmm | iex
 #
-#  Only runs if ConnectWise Automate (service LTService) is installed and running, so a PC never ends up
-#  without a remote management agent. Steps:
+#  If ConnectWise Automate (service LTService) is not installed or not running, the script asks
+#  first (Enter = no), so a PC doesn't end up without a remote management agent by accident. Steps:
 #    1. Try the silent uninstallers (MSI / Inno Setup) with a timeout
 #    2. Disable and stop the services, kill the processes
 #    3. Delete the services, scheduled tasks, Programs and Features entries and registry keys
@@ -18,7 +18,7 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
 }
 
 # --- Settings ---
-$RequireCwa              = $true   # only remove N-able if ConnectWise Automate is running
+$RequireCwa              = $true   # ask before removing N-able if ConnectWise Automate is not running
 $UninstallTimeoutSeconds = 120     # per uninstaller; they often hang, the cleanup follows anyway
 $LogDir                  = Join-Path $env:ProgramData "ws\logs"
 
@@ -156,8 +156,15 @@ if ($RequireCwa) {
         $Cwa.Refresh()
     }
     if (-not $Cwa -or $Cwa.Status -ne 'Running') {
-        Write-Host "ConnectWise Automate (LTService) is not installed or not running. Stopping script, N-able stays installed." -ForegroundColor Red
-        return
+        $State = if ($Cwa) { 'installed but not running' } else { 'not installed' }
+        Write-Warning "ConnectWise Automate (LTService) is $State. Without N-able this PC may no longer be remotely manageable."
+        $Answer = ''
+        try   { $Answer = "$(Read-Host 'Remove N-able anyway? [y/N]')".Trim() }
+        catch { Write-Warning "No interactive input possible." }
+        if ($Answer -notmatch '^(y|yes|j|ja)$') {
+            Write-Host "Stopping script, N-able stays installed." -ForegroundColor Red
+            return
+        }
     }
 }
 
@@ -166,7 +173,7 @@ $LogFile = Join-Path $LogDir ("rmm_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
 Start-Transcript -Path $LogFile -Force | Out-Null
 
 try {
-    Write-Host "CWA service is running. Removing N-able..." -ForegroundColor Cyan
+    Write-Host "Removing N-able..." -ForegroundColor Cyan
     Write-Host "Log file: $LogFile"
 
     # --- 1. Silent uninstallers ---
