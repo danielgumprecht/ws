@@ -1,5 +1,5 @@
 #  ws.gump.at/usr - User settings (only HKCU, no admin rights needed)
-#  Run as the user, NOT as Administrator: irm gump.at/usr | iex
+#  Run as the user, NOT as Administrator: irm ws.gump.at/usr | iex
 
 # --- Elevation hint ---
 # HKCU belongs to the account PowerShell runs as. Started "as Administrator" with another

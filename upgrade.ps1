@@ -1,5 +1,5 @@
 #  ws.gump.at/upgrade - In-place upgrade of Windows from a mounted ISO (keeps apps and files)
-#  Run as Administrator: irm gump.at/upgrade | iex
+#  Run as Administrator: irm ws.gump.at/upgrade | iex
 #
 #  1. Mount the Windows ISO (double click). The script finds setup.exe in the current
 #     folder or on any mounted drive by itself.

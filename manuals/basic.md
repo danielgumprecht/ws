@@ -8,7 +8,7 @@
 7.	Disable some telemetry: creates or edits registry entries to disable telemetry and feedback notifications.
 8.	Search adjustments: modifies search to disable cloud search, Cortana, and web-based queries.
 9.	Disable suggestions: disables search suggestions in File Explorer.
-10.	RDP settings: allows Remote Desktop (RDP) connections. Network Level Authentication stays on; to turn it off use rdpnla.ps1 (`irm gump.at/rdpnla | iex`).
+10.	RDP settings: allows Remote Desktop (RDP) connections. Network Level Authentication stays on; to turn it off use rdpnla.ps1 (`irm ws.gump.at/rdpnla | iex`).
 11.	Disable widgets: disables “News and Interests” widgets on the taskbar.
 12.	Hiberboot off: Set-ItemProperty -Path ... -Name "HiberbootEnabled" -Value 0 disables Fast Startup on shutdown.
 13.	Disable logon background image: disables the background image on the sign-in screen.
@@ -24,4 +24,4 @@ Note: This Script was tested in Windows 10 and 11. On Windows 10 or on Home edit
 
 - press `Windows + R` on Keyboard > on the Bottom left Windows Run Prompt opens
 - type `powershell` then press `Shift + Control + Enter` > opens Powershell with elevated Permissions
-- In Powershell type `irm gump.at/basic | iex` > executes the .ps1 script from `https://raw.githubusercontent.com/danielgumprecht/ws/refs/heads/main/basic.ps1`
+- In Powershell type `irm ws.gump.at/basic | iex` > executes the .ps1 script from `https://raw.githubusercontent.com/danielgumprecht/ws/refs/heads/main/basic.ps1`

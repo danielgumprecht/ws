@@ -1,5 +1,5 @@
 #  ws.gump.at/basic - Machine wide base settings
-#  Run as Administrator: irm gump.at/basic | iex
+#  Run as Administrator: irm ws.gump.at/basic | iex
 
 # --- Admin check (#Requires -RunAsAdministrator does not work with irm | iex) ---
 $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())

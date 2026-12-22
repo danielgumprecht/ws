@@ -1,5 +1,5 @@
 #  ws.gump.at/cleanup - System cleanup
-#  Run as Administrator: irm gump.at/cleanup | iex
+#  Run as Administrator: irm ws.gump.at/cleanup | iex
 
 # --- Admin check (#Requires -RunAsAdministrator does not work with irm | iex) ---
 $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())

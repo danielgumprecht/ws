@@ -1,5 +1,5 @@
 #  ws.gump.at/svc - Disable unneeded Windows services, asks per topic first
-#  Run as Administrator: irm gump.at/svc | iex
+#  Run as Administrator: irm ws.gump.at/svc | iex
 #
 #  - Asks for every topic whether it is needed. Only services of topics that are not
 #    needed are disabled. Enter = the answer in capitals ([Y/n] = yes).

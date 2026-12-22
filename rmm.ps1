@@ -1,5 +1,5 @@
 #  ws.gump.at/rmm - Remove N-able (N-central / N-sight RMM, Take Control, PME, Ecosystem Agent, Web Protection)
-#  Run as Administrator: irm gump.at/rmm | iex
+#  Run as Administrator: irm ws.gump.at/rmm | iex
 #
 #  If ConnectWise Automate (service LTService) is not installed or not running, the script asks
 #  first (Enter = no), so a PC doesn't end up without a remote management agent by accident. Steps:

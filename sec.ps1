@@ -1,5 +1,5 @@
 #  ws.gump.at/sec - Security hardening for Windows clients and servers
-#  Run as Administrator: irm https://gump.at/sec | iex
+#  Run as Administrator: irm ws.gump.at/sec | iex
 #
 #  Every changed registry value is written to the log with its old value (ProgramData\ws\logs).
 #  Remote Desktop settings are not touched. Reboot afterwards.
