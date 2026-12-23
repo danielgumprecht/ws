@@ -12,7 +12,6 @@ Das Repository besteht aus mehreren unterschiedlichen Skripten
 - adprofile.ps1 - Entfernt bei allen Benutzern im Active Directory den Profilpfad (servergespeicherte Profile). Zeigt vorher die betroffenen Benutzer, legt eine Sicherung an und fragt nach. Als Administrator auf einem Domänencontroller auszuführen.
 - basic.ps1 - Dieser Skript ist als Administrator auszuführen, da dieser Maschinenbezogene änderungen vornimmt, um Windows zuverlässiger, leicher zu Verwalten und weniger aufdringlich macht.
 - das.ps1 - Deaktiviert alle Programme im Autostart (wie im Task-Manager, wieder aktivierbar). Als Administrator für Benutzer- und System-Autostart, ohne Admin nur für den aktuellen Benutzer.
-- lang.ps1 - Setzt die Windows Sprache auf de-AT. Dieser Skript ist mit und ohne Admin auszuführen.
 - pnp.ps1 - Entfernt nicht mehr vorhandene Geräte (Geistergeräte), die OneNote-Drucker und ältere, nicht verwendete Treiberversionen aus dem Treiberspeicher. Als Administrator auszuführen.
 - rdpnla.ps1 - Deaktiviert bei Remotedesktop die Anmeldung vor dem Verbindungsaufbau (NLA). Nur verwenden, wenn sich Clients sonst nicht verbinden können. Als Administrator auszuführen.
 - sec.ps1 - Security: Härtet Windows ab (alte TLS/SSL-Versionen, SMB1, SMB-Gastzugriff, LLMNR, NTLMv1, LSA-Schutz, UAC, AutoRun, SmartScreen, Firewall, Defender). Als Administrator auszuführen, danach neu starten.
